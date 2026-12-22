@@ -1,8 +1,8 @@
-# 🎭 Playlite
+# 🎭 Tinywright
 
 A tiny Playwright Chromium-over-CDP driver for Cloudflare Workers.
 
-Playlite bundles Playwright's server-side Chromium driver (`CRBrowser`), drops everything a remote CDP client does not need, and applies driver patches from [Patchright](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright) that reduce automation fingerprints.
+Tinywright bundles Playwright's server-side Chromium driver (`CRBrowser`), drops everything a remote CDP client does not need, and applies driver patches from [Patchright](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright) that reduce automation fingerprints.
 
 - **Small:** about 202 KiB gzipped (816 KiB raw).
 - **Direct:** connects to a remote Chromium over WebSocket, with no Playwright server process.
@@ -33,7 +33,7 @@ Checked by hand around October 2026, on a build earlier than v0.2.0. These are n
 ## Install
 
 ```bash
-bun add @solim/playlite
+bun add tinywright
 ```
 
 Enable `nodejs_compat` in your Worker:
@@ -45,7 +45,7 @@ compatibility_flags = ["nodejs_compat"]
 ## Usage
 
 ```js
-import { connectOverCDP } from '@solim/playlite';
+import { connectOverCDP } from 'tinywright';
 
 export default {
   async fetch(request, env) {
@@ -87,7 +87,7 @@ Requires [Bun](https://bun.sh), Node.js 20+ and git. The smoke test also needs C
 ```bash
 bun install
 bun run setup   # fetches the pinned Playwright revision and applies the patch
-bun run build   # writes dist/playlite.js
+bun run build   # writes dist/tinywright.js
 bun run test    # headless Chrome + wrangler dev
 ```
 

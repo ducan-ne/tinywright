@@ -1,4 +1,4 @@
-import { connectOverCDP } from '@solim/playlite';
+import { connectOverCDP } from 'tinywright';
 
 const HTML = `
   <title>smoke</title>

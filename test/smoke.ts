@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import assert from 'node:assert/strict';
 
 const chromePath = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const profile = mkdtempSync(join(tmpdir(), 'playlite-'));
+const profile = mkdtempSync(join(tmpdir(), 'tinywright-'));
 const chrome = Bun.spawn([chromePath, '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`], { stderr: 'pipe', stdout: 'ignore' });
 let wrangler: Bun.Subprocess | undefined;
 

@@ -102,12 +102,12 @@ const result = await Bun.build({
   target: 'node',
   format: 'esm',
   minify: { whitespace: true, syntax: true, identifiers: true, keepNames: true },
-  naming: 'playlite.js',
+  naming: 'tinywright.js',
   plugins: [mockPlugin],
   define: {
     '__dirname': '""',
-    '__filename': '"playlite.js"',
-    'import.meta.url': '"file:///playlite.js"',
+    '__filename': '"tinywright.js"',
+    'import.meta.url': '"file:///tinywright.js"',
     'process.platform': '"linux"',
     'process.env.PW_LANG_NAME': '"javascript"',
   },
@@ -135,7 +135,7 @@ if (!result.success) {
   }
   process.exit(1);
 } else {
-  const filePath = './dist/playlite.js';
+  const filePath = './dist/tinywright.js';
   const stats = fs.statSync(filePath);
   const gzipped = zlib.gzipSync(fs.readFileSync(filePath));
   console.log('=== BUILD SUCCEEDED ===');

@@ -1,5 +1,5 @@
 {
-  "name": "@solim/playlite",
+  "name": "tinywright",
   "version": "0.2.0",
   "description": "Tiny Playwright Chromium-over-CDP driver for Cloudflare Workers",
   "license": "Apache-2.0",
@@ -13,14 +13,14 @@
   "devDependencies": {
     "wrangler": "4.174.0"
   },
-  "exports": "./dist/playlite.js",
+  "exports": "./dist/tinywright.js",
   "files": [
-    "dist/playlite.js",
+    "dist/tinywright.js",
     "NOTICE"
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ducan-ne/playlite.git"
+    "url": "git+https://github.com/ducan-ne/tinywright.git"
   },
   "publishConfig": {
     "access": "public"
