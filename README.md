@@ -4,7 +4,7 @@ A tiny Playwright Chromium-over-CDP driver for Cloudflare Workers.
 
 Tinywright bundles Playwright's server-side Chromium driver (`CRBrowser`), drops everything a remote CDP client does not need, and applies driver patches from [Patchright](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright) that reduce automation fingerprints.
 
-- **Small:** about 202 KiB gzipped (816 KiB raw).
+- **Small:** about 207 KiB gzipped (840 KiB raw).
 - **Direct:** connects to a remote Chromium over WebSocket, with no Playwright server process.
 - **Quieter:** never sends `Runtime.enable`, a CDP command that bot detectors look for.
 - **Closed shadow roots:** selectors can pierce them.

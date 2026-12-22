@@ -55,6 +55,10 @@ export default {
       screenshot: (await page.screenshot()).length > 0,
       runtimeEnableSent: sent.has('Runtime.enable'),
     };
+    await page.goto(`data:text/html,${encodeURIComponent('<iframe srcdoc="<button>inside</button>"></iframe>')}`);
+    Object.assign(result, {
+      iframe: await page.locator('iframe >> internal:control=enter-frame >> button').innerText(),
+    });
     await page.close();
     await context.close();
     await browser.close();

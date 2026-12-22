@@ -1,6 +1,6 @@
 {
   "name": "tinywright",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Tiny Playwright Chromium-over-CDP driver for Cloudflare Workers",
   "license": "Apache-2.0",
   "type": "module",

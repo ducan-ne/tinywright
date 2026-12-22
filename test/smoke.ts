@@ -53,6 +53,7 @@ try {
     missing: 'TimeoutError',
     screenshot: true,
     runtimeEnableSent: false,
+    iframe: 'inside',
   });
   console.log('Smoke test passed');
 } finally {

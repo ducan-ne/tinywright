@@ -106,3 +106,4 @@ export const getMatchingTLSOptionsForOrigin = () => undefined;
 export const rewriteOpenSSLErrorIfNeeded = (e: any) => e;
 
 
+export const kDefaultFps = 25;
