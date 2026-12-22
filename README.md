@@ -86,7 +86,7 @@ Requires [Bun](https://bun.sh), Node.js 20+ and git. The smoke test also needs C
 
 ```bash
 bun install
-bun run setup   # fetches the pinned Playwright revision and applies the patch
+bun run setup   # checks out the playwright submodule and applies the patch
 bun run build   # writes dist/tinywright.js
 bun run test    # headless Chrome + wrangler dev
 ```

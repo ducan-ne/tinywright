@@ -1,6 +1,5 @@
 node_modules/
 dist/
-playwright/
 .wrangler/
 .DS_Store
 # local experiments, not part of the release

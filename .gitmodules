@@ -1,0 +1,5 @@
+[submodule "playwright"]
+	path = playwright
+	url = https://github.com/microsoft/playwright.git
+	shallow = true
+	ignore = dirty
