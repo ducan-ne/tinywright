@@ -37,6 +37,11 @@ try {
   const result = await response.json();
   console.log(result);
   assert.deepEqual(result, {
+    ariaSnapshot: true,
+    locatorSnapshot: '- navigation "Main":\n  - link "Docs":\n    - /url: "#docs"',
+    ariaRef: 'go',
+    chained: 'Docs',
+    getBy: [1, 1, 1, 1, 1],
     title: 'smoke',
     content: true,
     output: 'hello',

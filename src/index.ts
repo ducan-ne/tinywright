@@ -1,6 +1,16 @@
 import { CRBrowser } from '../playwright/packages/playwright-core/src/server/chromium/crBrowser';
 import { createRootSdkObject } from '../playwright/packages/playwright-core/src/server/instrumentation';
 import { ProgressController, type Progress } from '../playwright/packages/playwright-core/src/server/progress';
+import {
+  getByAltTextSelector,
+  getByLabelSelector,
+  getByPlaceholderSelector,
+  getByRoleSelector,
+  getByTestIdSelector,
+  getByTextSelector,
+  getByTitleSelector,
+  type ByRoleOptions,
+} from '../playwright/packages/isomorphic/locatorUtils';
 import type { Page } from '../playwright/packages/playwright-core/src/server/page';
 import type { BrowserContext } from '../playwright/packages/playwright-core/src/server/browserContext';
 
@@ -53,6 +63,7 @@ export class CFWebSocketTransport {
 
 export type ActionOptions = { timeout?: number };
 export type EvaluateOptions = ActionOptions & { isolated?: boolean };
+export type AriaSnapshotOptions = ActionOptions & { mode?: 'ai' | 'default'; depth?: number; boxes?: boolean };
 
 const DEFAULT_TIMEOUT = 30_000;
 
@@ -63,6 +74,20 @@ function run<T>(task: (progress: Progress) => Promise<T>, { timeout = DEFAULT_TI
 
 function initScriptSource(script: string | Function, arg?: unknown): string {
   return typeof script === 'function' ? `(${script})(${JSON.stringify(arg)})` : script;
+}
+
+/** `getBy*` methods, each producing a locator for the matching selector. */
+function getByMethods<T>(locate: (selector: string) => T) {
+  type TextOptions = { exact?: boolean };
+  return {
+    getByRole: (role: string, options?: ByRoleOptions) => locate(getByRoleSelector(role, options)),
+    getByText: (text: string | RegExp, options?: TextOptions) => locate(getByTextSelector(text, options)),
+    getByLabel: (text: string | RegExp, options?: TextOptions) => locate(getByLabelSelector(text, options)),
+    getByPlaceholder: (text: string | RegExp, options?: TextOptions) => locate(getByPlaceholderSelector(text, options)),
+    getByAltText: (text: string | RegExp, options?: TextOptions) => locate(getByAltTextSelector(text, options)),
+    getByTitle: (text: string | RegExp, options?: TextOptions) => locate(getByTitleSelector(text, options)),
+    getByTestId: (testId: string | RegExp) => locate(getByTestIdSelector('data-testid', testId)),
+  };
 }
 
 function headersArray(headers: Record<string, string>) {
@@ -76,6 +101,25 @@ export function wrapPage(serverPage: Page) {
     expression.toString(),
     { isFunction: typeof expression === 'function', world: options.isolated ? 'utility' as const : 'main' as const },
   ] as const;
+
+  function locator(selector: string) {
+    const chain = (child: string) => locator(`${selector} >> ${child}`);
+    return {
+      click: (options?: any) => page.click(selector, options),
+      fill: (value: string, options?: any) => page.fill(selector, value, options),
+      textContent: (options?: ActionOptions) => page.textContent(selector, options),
+      innerText: (options?: ActionOptions) => page.innerText(selector, options),
+      waitFor: (options?: any) => page.waitForSelector(selector, options),
+      async count() {
+        const handles = await run(p => frame().querySelectorAll(p, selector));
+        handles.forEach(handle => handle.dispose());
+        return handles.length;
+      },
+      ariaSnapshot: async (options: AriaSnapshotOptions = {}) => (await run(p => frame().ariaSnapshot(p, { ...options, selector }), options)).snapshot,
+      locator: chain,
+      ...getByMethods(chain),
+    };
+  }
 
   const page = {
     goto: (url: string, options: any = {}) => run(p => frame().goto(p, url, options), options),
@@ -97,20 +141,9 @@ export function wrapPage(serverPage: Page) {
     screenshot: (options: any = {}) => run(p => serverPage.screenshot(p, options), options),
     addInitScript: (script: string | Function, arg?: unknown) => run(p => serverPage.addInitScript(p, initScriptSource(script, arg))),
     setExtraHTTPHeaders: (headers: Record<string, string>) => run(p => serverPage.setExtraHTTPHeaders(p, headersArray(headers))),
-    locator(selector: string) {
-      return {
-        click: (options?: any) => page.click(selector, options),
-        fill: (value: string, options?: any) => page.fill(selector, value, options),
-        textContent: (options?: ActionOptions) => page.textContent(selector, options),
-        innerText: (options?: ActionOptions) => page.innerText(selector, options),
-        waitFor: (options?: any) => page.waitForSelector(selector, options),
-        async count() {
-          const handles = await run(p => frame().querySelectorAll(p, selector));
-          handles.forEach(handle => handle.dispose());
-          return handles.length;
-        },
-      };
-    },
+    ariaSnapshot: async (options: AriaSnapshotOptions = {}) => (await run(p => frame().ariaSnapshot(p, options), options)).snapshot,
+    locator,
+    ...getByMethods(locator),
     close: () => run(p => serverPage.close(p)),
     raw: serverPage,
   };

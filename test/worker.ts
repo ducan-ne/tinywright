@@ -1,9 +1,11 @@
-import { connectOverCDP } from '../dist/playlite.js';
+import { connectOverCDP } from '@solim/playlite';
 
 const HTML = `
   <title>smoke</title>
   <input id="in"><button id="btn" onclick="out.textContent = document.getElementById('in').value">go</button>
-  <p id="out"></p><div id="host"></div>
+  <p id="out"></p>
+  <label>Name <input placeholder="your name" data-testid="name"></label>
+  <nav aria-label="Main"><a href="#docs" title="Docs">Docs</a></nav><img alt="logo" src="data:,"><div id="host"></div>
   <script>document.getElementById('host').attachShadow({ mode: 'closed' }).innerHTML = '<b>secret</b>';</script>
 `;
 
@@ -24,7 +26,23 @@ export default {
     await page.locator('#in').fill('hello');
     await page.locator('#btn').click();
     await page.locator('#btn').waitFor();
+    await page.getByRole('button', { name: 'go' }).click();
+    await page.getByLabel('Name').fill('by label');
+    const snapshot = await page.ariaSnapshot();
+    const aiSnapshot = await page.ariaSnapshot({ mode: 'ai' });
+    const ref = aiSnapshot.match(/button "go" \[ref=(\w+)\]/)?.[1];
     const result = {
+      ariaSnapshot: snapshot.includes('- button "go"') && snapshot.includes('navigation "Main"'),
+      ariaRef: await page.locator(`aria-ref=${ref}`).innerText(),
+      locatorSnapshot: await page.getByRole('navigation').ariaSnapshot(),
+      chained: await page.getByRole('navigation').getByRole('link').innerText(),
+      getBy: await Promise.all([
+        page.getByText('Docs'),
+        page.getByPlaceholder('your name'),
+        page.getByTestId('name'),
+        page.getByTitle('Docs'),
+        page.getByAltText('logo'),
+      ].map(locator => locator.count())),
       title: await page.title(),
       content: (await page.content()).includes('<title>smoke</title>'),
       output: await page.textContent('#out'),

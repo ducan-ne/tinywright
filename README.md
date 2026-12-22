@@ -4,16 +4,39 @@ A tiny Playwright Chromium-over-CDP driver for Cloudflare Workers.
 
 Playlite bundles Playwright's server-side Chromium driver (`CRBrowser`), drops everything a remote CDP client does not need, and applies driver patches from [Patchright](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright) that reduce automation fingerprints.
 
-- **Small:** about 196 KiB gzipped (790 KiB raw).
+- **Small:** about 202 KiB gzipped (816 KiB raw).
 - **Direct:** connects to a remote Chromium over WebSocket, with no Playwright server process.
 - **Quieter:** never sends `Runtime.enable`, a CDP command that bot detectors look for.
 - **Closed shadow roots:** selectors can pierce them.
 
 Removing automation signals does not guarantee that a site will not detect you.
 
+## Detection checks
+
+Checked by hand around October 2026, on a build earlier than v0.2.0. These are not covered by the smoke test, and detectors change over time.
+
+| Site | Result |
+| :--- | :--- |
+| Sannysoft (`bot.sannysoft.com`) | ✅ Passed |
+| Cloudflare (`cloudflare.com`) | ✅ Passed |
+| Kasada (`kasada.io`) | ✅ Passed |
+| Akamai Bot Manager (`akamai.com`) | ✅ Passed |
+| Shape / F5 (`f5.com`) | ✅ Passed |
+| DataDome (`datadome.co`) | ✅ Passed |
+| Fingerprint.com | ✅ Passed |
+| CreepJS | ✅ Passed |
+| Incolumitas (`bot.incolumitas.com`) | ✅ Passed |
+| IPHey (`iphey.com`) | ✅ Passed |
+| BrowserScan (`browserscan.net/bot-detection`) | ✅ Passed |
+| Pixelscan (`pixelscan.net`) | ✅ Passed |
+
 ## Install
 
-Download `playlite.js` from the [latest release](https://github.com/ducan-ne/playlite/releases/latest) into your Worker project, and enable `nodejs_compat`:
+```bash
+bun add @solim/playlite
+```
+
+Enable `nodejs_compat` in your Worker:
 
 ```toml
 compatibility_flags = ["nodejs_compat"]
@@ -22,7 +45,7 @@ compatibility_flags = ["nodejs_compat"]
 ## Usage
 
 ```js
-import { connectOverCDP } from './playlite.js';
+import { connectOverCDP } from '@solim/playlite';
 
 export default {
   async fetch(request, env) {
@@ -50,8 +73,10 @@ This is a subset of the Playwright API, not a drop-in replacement. Operations ti
 | :--- | :--- |
 | Browser | `newContext(options)`, `newPage(options)`, `contexts()`, `version()`, `userAgent()`, `close()` |
 | Context | `newPage()`, `pages()`, `addInitScript(script, arg)`, `setExtraHTTPHeaders(headers)`, `close()` |
-| Page | `goto`, `title`, `content`, `evaluate`, `evaluateHandle`, `click`, `fill`, `textContent`, `innerText`, `waitForSelector`, `screenshot`, `addInitScript`, `setExtraHTTPHeaders`, `locator`, `close` |
-| Locator | `click`, `fill`, `textContent`, `innerText`, `waitFor`, `count` |
+| Page | `goto`, `title`, `content`, `evaluate`, `evaluateHandle`, `click`, `fill`, `textContent`, `innerText`, `waitForSelector`, `ariaSnapshot`, `getBy*`, `screenshot`, `addInitScript`, `setExtraHTTPHeaders`, `locator`, `close` |
+| Locator | `click`, `fill`, `textContent`, `innerText`, `waitFor`, `count`, `ariaSnapshot`, `locator`, `getBy*` |
+
+`getBy*` is `getByRole`, `getByText`, `getByLabel`, `getByPlaceholder`, `getByAltText`, `getByTitle` and `getByTestId` (`data-testid`). `page.ariaSnapshot({ mode: 'ai' })` adds `[ref=e1]` markers that you can target with `page.locator('aria-ref=e1')`. Refs belong to the latest snapshot.
 
 `page.raw` and `context.raw` expose the underlying Playwright server objects.
 
