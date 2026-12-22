@@ -1,0 +1,11 @@
+Playlite
+Copyright (c) 2026 An
+
+This product is a modified build of Microsoft Playwright (Apache-2.0),
+Copyright (c) Microsoft Corporation. The modifications are in patches/playwright.patch.
+
+It includes driver patches adapted from Patchright
+(https://github.com/Kaliiiiiiiiii-Vinyzu/patchright), Apache-2.0.
+
+Playwright contains code derived from the Puppeteer project
+(https://github.com/puppeteer/puppeteer), Apache-2.0.

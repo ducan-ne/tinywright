@@ -1,0 +1,16 @@
+{
+  "name": "playlite",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tiny Playwright Chromium-over-CDP driver for Cloudflare Workers",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "setup": "bun scripts/setup.ts",
+    "build": "bun scripts/build.ts",
+    "test": "bun test/smoke.ts"
+  },
+  "devDependencies": {
+    "wrangler": "4.174.0"
+  }
+}

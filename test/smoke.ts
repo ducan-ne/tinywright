@@ -1,0 +1,58 @@
+// End-to-end check: headless Chrome <- CDP <- the built bundle running in workerd.
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import assert from 'node:assert/strict';
+
+const chromePath = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const profile = mkdtempSync(join(tmpdir(), 'playlite-'));
+const chrome = Bun.spawn([chromePath, '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`], { stderr: 'pipe', stdout: 'ignore' });
+let wrangler: Bun.Subprocess | undefined;
+
+try {
+  let log = '';
+  let endpoint: string | undefined;
+  for await (const chunk of chrome.stderr) {
+    log += new TextDecoder().decode(chunk);
+    endpoint = log.match(/DevTools listening on (ws:\S+)/)?.[1];
+    if (endpoint)
+      break;
+  }
+  assert(endpoint, 'Chrome did not expose a CDP endpoint');
+
+  const probe = Bun.listen({ hostname: '127.0.0.1', port: 0, socket: { data() {} } });
+  const port = probe.port;
+  probe.stop(true);
+  wrangler = Bun.spawn(['bunx', 'wrangler', 'dev', '--port', String(port), '--var', `CDP_ENDPOINT:${endpoint}`], { stdout: 'inherit', stderr: 'inherit' });
+
+  const url = `http://127.0.0.1:${port}`;
+  let ready = false;
+  for (let attempt = 0; attempt < 60 && !ready; attempt++) {
+    ready = await Bun.connect({ hostname: '127.0.0.1', port, socket: { data() {} } }).then(s => (s.end(), true), () => false);
+    if (!ready)
+      await Bun.sleep(500);
+  }
+  assert(ready, 'wrangler dev did not start');
+  const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+  const result = await response.json();
+  console.log(result);
+  assert.deepEqual(result, {
+    title: 'smoke',
+    content: true,
+    output: 'hello',
+    buttonText: 'go',
+    buttons: 1,
+    sum: 42,
+    initScripts: ['context', 'page'],
+    closedShadow: 'secret',
+    missing: 'TimeoutError',
+    screenshot: true,
+    runtimeEnableSent: false,
+  });
+  console.log('Smoke test passed');
+} finally {
+  wrangler?.kill();
+  chrome.kill();
+  await chrome.exited;
+  rmSync(profile, { recursive: true, force: true });
+}

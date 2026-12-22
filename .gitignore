@@ -1,0 +1,12 @@
+node_modules/
+dist/
+playwright/
+.wrangler/
+.DS_Store
+# local experiments, not part of the release
+/build-test.mjs
+/worker-entry.js
+/playwright.patch
+/dist-option1/
+/package-lock.json
+/tsconfig.tsbuildinfo
