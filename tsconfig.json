@@ -3,13 +3,10 @@
     "target": "ESNext",
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "paths": {
-      "@utils/*": ["./playwright/packages/utils/*"],
-      "@isomorphic/*": ["./playwright/packages/isomorphic/*"],
-      "@protocol/*": ["./playwright/packages/protocol/src/*"],
-      "@injected/*": ["./playwright/packages/injected/src/*"],
-      "playwright-core/lib/*": ["./playwright/packages/playwright-core/src/*"]
-    },
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "strict": true,
     "skipLibCheck": true
-  }
+  },
+  "include": ["src"]
 }

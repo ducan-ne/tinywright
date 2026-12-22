@@ -1,6 +1,6 @@
 {
   "name": "tinywright",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Tiny Playwright Chromium-over-CDP driver for Cloudflare Workers",
   "license": "Apache-2.0",
   "type": "module",
@@ -11,11 +11,17 @@
     "prepublishOnly": "bun run build && bun run test"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "wrangler": "4.174.0"
   },
-  "exports": "./dist/tinywright.js",
+  "exports": {
+    ".": {
+      "types": "./dist/tinywright.d.ts",
+      "default": "./dist/tinywright.js"
+    }
+  },
   "files": [
-    "dist/tinywright.js",
+    "dist",
     "NOTICE"
   ],
   "repository": {
@@ -24,5 +30,6 @@
   },
   "publishConfig": {
     "access": "public"
-  }
+  },
+  "types": "./dist/tinywright.d.ts"
 }

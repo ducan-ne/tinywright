@@ -3105,7 +3105,7 @@ index accd860..98bf439 100644
            continue;
          let list = perContext.get(context);
 diff --git a/packages/playwright-core/src/server/javascript.ts b/packages/playwright-core/src/server/javascript.ts
-index 2719569..3ed801c 100644
+index 2719569..d567fd0 100644
 --- a/packages/playwright-core/src/server/javascript.ts
 +++ b/packages/playwright-core/src/server/javascript.ts
 @@ -49,10 +49,11 @@ export type SmartHandle<T> = T extends Node ? dom.ElementHandle<T> : JSHandle<T>
@@ -3256,9 +3256,17 @@ index 2719569..3ed801c 100644
    } finally {
      for (const handlePromise of toDispose)
        void handlePromise.then(handle => handle.dispose());
-@@ -309,29 +366,37 @@ export function parseUnserializableValue(unserializableValue: string): any {
+@@ -307,31 +364,45 @@ export function parseUnserializableValue(unserializableValue: string): any {
+     return -0;
+ }
  
++/** Bundlers with `keepNames` (wrangler) wrap inner functions in a `__name` helper that the page lacks. */
  export function normalizeEvaluationExpression(expression: string, isFunction: boolean | undefined): string {
++  const normalized = normalizeExpression(expression, isFunction);
++  return normalized.includes('__name(') ? `((__name) => (${normalized.replace(/;\s*$/, '')}))(f => f)` : normalized;
++}
++
++function normalizeExpression(expression: string, isFunction: boolean | undefined): string {
    expression = expression.trim();
 +  if (!isFunction)
 +    return expression;

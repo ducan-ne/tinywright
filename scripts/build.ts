@@ -50,6 +50,7 @@ const emptyPath = path.resolve('shims/empty.ts');
 const mockPlugin = {
   name: 'mock-unneeded-playwright-deps',
   setup(build: any) {
+    build.onResolve({ filter: /^playwright:server$/ }, () => ({ path: path.resolve('shims/playwright.ts') }));
     build.onResolve({ filter: mockRegex }, () => ({
       path: emptyPath,
     }));
@@ -96,6 +97,8 @@ const mockPlugin = {
   },
 };
 
+fs.rmSync('dist', { recursive: true, force: true });
+
 const result = await Bun.build({
   entrypoints: ['./src/index.ts'],
   outdir: './dist',
@@ -103,6 +106,9 @@ const result = await Bun.build({
   format: 'esm',
   minify: { whitespace: true, syntax: true, identifiers: true, keepNames: true },
   naming: 'tinywright.js',
+  // Also type-checks the sources and writes the .d.ts files.
+  dts: true,
+  root: './src',
   plugins: [mockPlugin],
   define: {
     '__dirname': '""',
@@ -135,6 +141,9 @@ if (!result.success) {
   }
   process.exit(1);
 } else {
+  // Declarations for the internal Playwright boundary; nothing public imports them.
+  for (const file of ['dist/run.d.ts', 'dist/playwright_server.d.ts'])
+    fs.rmSync(file);
   const filePath = './dist/tinywright.js';
   const stats = fs.statSync(filePath);
   const gzipped = zlib.gzipSync(fs.readFileSync(filePath));

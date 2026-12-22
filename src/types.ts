@@ -1,0 +1,74 @@
+export type ActionOptions = { timeout?: number };
+/** Fail when the selector matches more than one element. Locators always do. */
+export type SelectorOptions = ActionOptions & { strict?: boolean };
+export type Modifier = 'Alt' | 'Control' | 'ControlOrMeta' | 'Meta' | 'Shift';
+export type MouseButton = 'left' | 'right' | 'middle';
+export type Position = { x: number; y: number };
+export type PointerOptions = SelectorOptions & { position?: Position; modifiers?: Modifier[]; force?: boolean; trial?: boolean };
+export type ClickOptions = PointerOptions & { button?: MouseButton; clickCount?: number; delay?: number; noWaitAfter?: boolean };
+export type CheckOptions = SelectorOptions & { position?: Position; force?: boolean; trial?: boolean };
+export type FillOptions = SelectorOptions & { force?: boolean };
+export type KeyOptions = SelectorOptions & { delay?: number };
+export type DragOptions = ActionOptions & { sourcePosition?: Position; targetPosition?: Position; force?: boolean; trial?: boolean; steps?: number };
+export type SelectValue = string | { value?: string; label?: string; index?: number };
+export type InputFile = { name: string; mimeType: string; buffer: Uint8Array | string };
+export type ElementState = 'attached' | 'detached' | 'visible' | 'hidden';
+export type WaitForSelectorOptions = SelectorOptions & { state?: ElementState };
+export type LoadState = 'load' | 'domcontentloaded' | 'networkidle' | 'commit';
+export type NavigationOptions = ActionOptions & { waitUntil?: LoadState };
+export type URLMatch = string | RegExp | ((url: URL) => boolean);
+export type EvaluateOptions = ActionOptions & { isolated?: boolean };
+export type PageFunction<A, R> = string | ((arg: A) => R);
+export type AriaSnapshotOptions = ActionOptions & { mode?: 'ai' | 'default'; depth?: number; boxes?: boolean };
+export type ScreenshotOptions = ActionOptions & {
+  type?: 'png' | 'jpeg';
+  quality?: number;
+  fullPage?: boolean;
+  clip?: { x: number; y: number; width: number; height: number };
+  omitBackground?: boolean;
+};
+export type PDFOptions = {
+  format?: string;
+  landscape?: boolean;
+  printBackground?: boolean;
+  scale?: number;
+  width?: string;
+  height?: string;
+  margin?: { top?: string; bottom?: string; left?: string; right?: string };
+  pageRanges?: string;
+  displayHeaderFooter?: boolean;
+  headerTemplate?: string;
+  footerTemplate?: string;
+  preferCSSPageSize?: boolean;
+};
+export type MediaOptions = {
+  media?: 'screen' | 'print' | null;
+  colorScheme?: 'light' | 'dark' | 'no-preference' | null;
+  reducedMotion?: 'reduce' | 'no-preference' | null;
+  forcedColors?: 'active' | 'none' | null;
+  contrast?: 'more' | 'no-preference' | null;
+};
+export type Cookie = {
+  name: string;
+  value: string;
+  url?: string;
+  domain?: string;
+  path?: string;
+  expires?: number;
+  httpOnly?: boolean;
+  secure?: boolean;
+  sameSite?: 'Strict' | 'Lax' | 'None';
+};
+export type RoleOptions = {
+  checked?: boolean;
+  description?: string | RegExp;
+  disabled?: boolean;
+  exact?: boolean;
+  expanded?: boolean;
+  includeHidden?: boolean;
+  level?: number;
+  name?: string | RegExp;
+  pressed?: boolean;
+  selected?: boolean;
+};
+export type TextOptions = { exact?: boolean };

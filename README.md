@@ -4,7 +4,7 @@ A tiny Playwright Chromium-over-CDP driver for Cloudflare Workers.
 
 Tinywright bundles Playwright's server-side Chromium driver (`CRBrowser`), drops everything a remote CDP client does not need, and applies driver patches from [Patchright](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright) that reduce automation fingerprints.
 
-- **Small:** about 207 KiB gzipped (840 KiB raw).
+- **Small:** about 213 KiB gzipped (860 KiB raw).
 - **Direct:** connects to a remote Chromium over WebSocket, with no Playwright server process.
 - **Quieter:** never sends `Runtime.enable`, a CDP command that bot detectors look for.
 - **Closed shadow roots:** selectors can pierce them.
@@ -67,18 +67,40 @@ export default {
 
 ## API
 
-This is a subset of the Playwright API, not a drop-in replacement. Operations time out after 30 seconds unless you pass `{ timeout }`.
+The names and behaviour follow Playwright, and the package ships its own type declarations. It is not a drop-in replacement. Operations time out after 30 seconds unless you pass `{ timeout }` or call `setDefaultTimeout`.
 
-| Object | Methods |
+| Area | Methods on `page` |
 | :--- | :--- |
-| Browser | `newContext(options)`, `newPage(options)`, `contexts()`, `version()`, `userAgent()`, `close()` |
-| Context | `newPage()`, `pages()`, `addInitScript(script, arg)`, `setExtraHTTPHeaders(headers)`, `close()` |
-| Page | `goto`, `title`, `content`, `evaluate`, `evaluateHandle`, `click`, `fill`, `textContent`, `innerText`, `waitForSelector`, `ariaSnapshot`, `getBy*`, `screenshot`, `addInitScript`, `setExtraHTTPHeaders`, `locator`, `close` |
-| Locator | `click`, `fill`, `textContent`, `innerText`, `waitFor`, `count`, `ariaSnapshot`, `locator`, `getBy*` |
+| Navigation | `goto`, `reload`, `goBack`, `goForward`, `url`, `title`, `content`, `setContent`, `waitForNavigation`, `waitForURL`, `waitForLoadState`, `waitForTimeout` |
+| Actions | `click`, `dblclick`, `tap`, `hover`, `fill`, `type`, `press`, `check`, `uncheck`, `setChecked`, `selectOption`, `setInputFiles`, `dragAndDrop`, `focus`, `blur`, `dispatchEvent` |
+| Input devices | `keyboard` (`down`, `up`, `press`, `type`, `insertText`), `mouse` (`move`, `down`, `up`, `click`, `dblclick`, `wheel`), `touchscreen.tap` |
+| Queries | `textContent`, `innerText`, `innerHTML`, `getAttribute`, `inputValue`, `isVisible`, `isHidden`, `isEnabled`, `isDisabled`, `isEditable`, `isChecked`, `waitForSelector`, `ariaSnapshot` |
+| Scripts | `evaluate`, `evaluateHandle`, `waitForFunction`, `addInitScript`, `addScriptTag`, `addStyleTag` |
+| Network | `route`, `unroute`, `waitForRequest`, `waitForResponse`, `setExtraHTTPHeaders` |
+| Events | `on`, `once`, `off`, `waitForEvent` for `dialog`, `popup`, `request`, `response`, `close` |
+| Output | `screenshot`, `pdf` |
+| Environment | `setViewportSize`, `emulateMedia`, `bringToFront`, `close` |
 
-`getBy*` is `getByRole`, `getByText`, `getByLabel`, `getByPlaceholder`, `getByAltText`, `getByTitle` and `getByTestId` (`data-testid`). `page.ariaSnapshot({ mode: 'ai' })` adds `[ref=e1]` markers that you can target with `page.locator('aria-ref=e1')`. Refs belong to the latest snapshot.
+**Locators** come from `locator`, `frameLocator` and `getByRole` / `getByText` / `getByLabel` / `getByPlaceholder` / `getByAltText` / `getByTitle` / `getByTestId` (`data-testid`). They are strict: an action fails if several elements match. Narrow them with `filter`, `nth`, `first`, `last`, `and`, `or`. Besides the actions and queries above they have `count`, `all`, `evaluate`, `evaluateAll`, `allTextContents`, `allInnerTexts`, `boundingBox`, `screenshot`, `scrollIntoViewIfNeeded`, `selectText`, `clear`, `pressSequentially`, `dragTo`, `contentFrame` and `waitFor`.
 
-`page.raw` and `context.raw` expose the underlying Playwright server objects.
+**Context** has `newPage`, `pages`, `cookies`, `addCookies`, `clearCookies`, `grantPermissions`, `clearPermissions`, `setGeolocation`, `setOffline`, `setExtraHTTPHeaders`, `addInitScript`, `route`, `unroute`, the `page`, `request`, `response` and `close` events, and `close`. **Browser** has `newContext`, `newPage`, `contexts`, `version`, `userAgent` and `close`.
+
+A dialog is dismissed unless a `dialog` listener handles it.
+
+```js
+await page.getByLabel('Country').selectOption('Vietnam');
+await page.getByRole('button', { name: 'Menu' }).hover();
+await page.keyboard.press('Control+A');
+
+await page.route('**/*.png', route => route.abort());
+const [popup] = await Promise.all([page.waitForEvent('popup'), page.getByText('Open').click()]);
+```
+
+`page.ariaSnapshot({ mode: 'ai' })` adds `[ref=e1]` markers that you can target with `page.locator('aria-ref=e1')`. Refs belong to the latest snapshot.
+
+Not included: `exposeFunction`, console and page error events (they need `Runtime.enable`), downloads, tracing and video.
+
+`page.raw`, `context.raw` and `browser.raw` expose the underlying Playwright server objects.
 
 ## Build from source
 
@@ -87,7 +109,7 @@ Requires [Bun](https://bun.sh), Node.js 20+ and git. The smoke test also needs C
 ```bash
 bun install
 bun run setup   # checks out the playwright submodule and applies the patch
-bun run build   # writes dist/tinywright.js
+bun run build   # type-checks and writes dist/ (JavaScript and .d.ts)
 bun run test    # headless Chrome + wrangler dev
 ```
 
