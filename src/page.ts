@@ -4,7 +4,7 @@ import { Emitter } from './events';
 import { Keyboard, Mouse, Touchscreen } from './input';
 import { Frame, FrameBase, wrapResponse } from './frame';
 import { headersArray, interceptor, matchesURL, Response, type Request, type RouteHandler } from './network';
-import { DEFAULT_TIMEOUT, run, type Progress } from './run';
+import { DEFAULT_TIMEOUT, run } from './run';
 import type * as t from './types';
 
 export type PageEvents = {
@@ -50,7 +50,7 @@ export class Page extends FrameBase {
   }
 
   /** @internal */
-  _run<T>(task: (progress: Progress) => Promise<T>, options: t.ActionOptions = {}): Promise<T> {
+  _run<T>(task: (progress: any) => Promise<T>, options: t.ActionOptions = {}): Promise<T> {
     return run(task, options.timeout ?? this._timeout ?? this._context._timeout ?? DEFAULT_TIMEOUT);
   }
 

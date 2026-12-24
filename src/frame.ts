@@ -2,7 +2,6 @@ import { FrameLocator, Locator, Queryable } from './locator';
 import { matchesURL, Response } from './network';
 import type { Page } from './page';
 import type * as t from './types';
-import type { Progress } from './run';
 
 function expression(fn: string | Function) {
   return [String(fn), typeof fn === 'function'] as const;
@@ -17,7 +16,7 @@ export abstract class FrameBase extends Queryable {
   /** The Playwright server frame. */
   protected abstract _server(): any;
   /** @internal */
-  abstract _run<T>(task: (progress: Progress) => Promise<T>, options?: t.ActionOptions): Promise<T>;
+  abstract _run<T>(task: (progress: any) => Promise<T>, options?: t.ActionOptions): Promise<T>;
 
   protected _child(selector: string): Locator {
     return new Locator(this, selector);
@@ -31,7 +30,7 @@ export abstract class FrameBase extends Queryable {
     return { selector, strict: options.strict };
   }
 
-  private async _element(progress: Progress, selector: string, options: t.SelectorOptions) {
+  private async _element(progress: any, selector: string, options: t.SelectorOptions) {
     return (await this._server().waitForSelector(progress, this._target(selector, options), false, { state: 'attached' }))!;
   }
 
@@ -324,7 +323,7 @@ export class Frame extends FrameBase {
   }
 
   /** @internal */
-  _run<T>(task: (progress: Progress) => Promise<T>, options?: t.ActionOptions): Promise<T> {
+  _run<T>(task: (progress: any) => Promise<T>, options?: t.ActionOptions): Promise<T> {
     return this._owner._run(task, options);
   }
 
