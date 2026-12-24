@@ -9,6 +9,21 @@ const profile = mkdtempSync(join(tmpdir(), 'tinywright-'));
 const chrome = Bun.spawn([chromePath, '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`], { stderr: 'pipe', stdout: 'ignore' });
 let wrangler: Bun.Subprocess | undefined;
 
+// Two origins, so that the iframe runs in a process of its own.
+const html = (body: string) => new Response(body, { headers: { 'content-type': 'text/html' } });
+const site = Bun.serve({
+  hostname: '0.0.0.0',
+  port: 0,
+  fetch(request): Response {
+    const { pathname } = new URL(request.url);
+    if (pathname === '/inner')
+      return html('<button onclick="this.textContent = \'clicked\'">inner</button>');
+    if (pathname === '/frames')
+      return html(`<title>frames</title><nav aria-label="Main"><a href="#a">A</a></nav><iframe src="http://localhost:${site.port}/inner"></iframe>`);
+    return html(`<title>${pathname.slice(1)}</title><button onclick="window.open('/popup')">open</button>`);
+  },
+});
+
 try {
   let log = '';
   let endpoint: string | undefined;
@@ -23,7 +38,7 @@ try {
   const probe = Bun.listen({ hostname: '127.0.0.1', port: 0, socket: { data() {} } });
   const port = probe.port;
   probe.stop(true);
-  wrangler = Bun.spawn(['bunx', 'wrangler', 'dev', '--port', String(port), '--var', `CDP_ENDPOINT:${endpoint}`], { stdout: 'inherit', stderr: 'inherit' });
+  wrangler = Bun.spawn(['bunx', 'wrangler', 'dev', '--port', String(port), '--var', `CDP_ENDPOINT:${endpoint}`, '--var', `SITE:http://127.0.0.1:${site.port}`], { stdout: 'inherit', stderr: 'inherit' });
 
   const url = `http://127.0.0.1:${port}`;
   let ready = false;
@@ -33,10 +48,31 @@ try {
       await Bun.sleep(500);
   }
   assert(ready, 'wrangler dev did not start');
-  const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+  const response = await fetch(url, { signal: AbortSignal.timeout(120_000) });
   const result = await response.json();
   console.log(result);
-  assert.deepEqual(result, {
+  const { profile, ...automation } = result as any;
+  assert.deepEqual(profile, {
+    existing: true,
+    ownContext: true,
+    emulatesByDefault: true,
+    emulatesWithNoDefaults: false,
+    resizes: false,
+    evaluated: 2,
+    events: [`http://127.0.0.1:${site.port}/frames`],
+    anyEvent: true,
+    detached: true,
+    crossOrigin: true,
+    inner: true,
+    clicked: 'clicked',
+    plainRefs: false,
+    shallowHasInner: false,
+    scoped: [['navigation', 'Main']],
+    closed: true,
+    survived: true,
+    runtimeEnableSent: false,
+  });
+  assert.deepEqual(automation, {
     ariaSnapshot: true,
     locatorSnapshot: '- navigation "Main":\n  - link "Docs":\n    - /url: "#docs"',
     ariaRef: 'go',
@@ -81,6 +117,7 @@ try {
   console.log('Smoke test passed');
 } finally {
   wrangler?.kill();
+  site.stop(true);
   chrome.kill();
   await chrome.exited;
   rmSync(profile, { recursive: true, force: true });

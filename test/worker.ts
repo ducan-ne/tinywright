@@ -1,4 +1,5 @@
 import { connectOverCDP, type Context, type Page } from 'tinywright';
+import { profile } from './profile';
 
 const HTML = `
   <title>smoke</title>
@@ -125,7 +126,7 @@ async function automation(context: Context, page: Page) {
 }
 
 export default {
-  async fetch(_req: Request, env: { CDP_ENDPOINT: string }) {
+  async fetch(_req: Request, env: { CDP_ENDPOINT: string; SITE: string }) {
     const sent = new Set<string>();
     const browser = await connectOverCDP(env.CDP_ENDPOINT, {
       protocolLogger: (direction: string, message: { method: string }) => {
@@ -178,6 +179,6 @@ export default {
     await page.close();
     await context.close();
     await browser.close();
-    return Response.json(result);
+    return Response.json({ ...result, profile: await profile(env.CDP_ENDPOINT, env.SITE) });
   },
 };

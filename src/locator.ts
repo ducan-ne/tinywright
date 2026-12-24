@@ -191,6 +191,10 @@ export class Locator extends Queryable {
     return this._page._ariaSnapshot(options, this.selector);
   }
 
+  ariaSnapshotJSON(options: t.AriaSnapshotOptions = {}): Promise<t.AriaSnapshotJSON> {
+    return this._page._ariaSnapshotJSON(options, this.selector);
+  }
+
   private _strict<T extends object>(options?: T): T & { strict: true } {
     return { ...options, strict: true } as T & { strict: true };
   }

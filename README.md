@@ -4,7 +4,7 @@ A tiny Playwright Chromium-over-CDP driver for Cloudflare Workers.
 
 Tinywright bundles Playwright's server-side Chromium driver (`CRBrowser`), drops everything a remote CDP client does not need, and applies driver patches from [Patchright](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright) that reduce automation fingerprints.
 
-- **Small:** about 213 KiB gzipped (860 KiB raw).
+- **Small:** about 213 KiB gzipped (865 KiB raw).
 - **Direct:** connects to a remote Chromium over WebSocket, with no Playwright server process.
 - **Quieter:** never sends `Runtime.enable`, a CDP command that bot detectors look for.
 - **Closed shadow roots:** selectors can pierce them.
@@ -65,6 +65,29 @@ export default {
 };
 ```
 
+## Connecting
+
+`connectOverCDP(endpoint, options)` takes a `ws://` URL, or your own transport in the shape of Playwright's `ConnectOverCDPTransport`, when the browser is reached some other way:
+
+```js
+const transport = {
+  send: message => relay.send(JSON.stringify(message)),
+  close: () => relay.close(),
+};
+relay.onmessage = text => transport.onmessage?.(JSON.parse(text));
+relay.onclose = () => transport.onclose?.();
+
+const browser = await connectOverCDP(transport, { noDefaults: true });
+const context = browser.contexts()[0];
+const [page] = context.pages();
+```
+
+As in Playwright, `browser.contexts()[0]` is the browser's own context: its profile, the pages already open and every page opened later. `noDefaults` leaves their color scheme, reduced motion, forced colors and contrast alone; the viewport is never changed. Closing that context, or the browser, only disconnects. `newContext()` makes an isolated one.
+
+Chrome does not run a cross-origin iframe in a background tab, so call `page.bringToFront()` before working with one. Playwright behaves the same way.
+
+The transport has to answer what Chrome answers: `Browser.getVersion`, `Target.setAutoAttach`, `Target.getTargetInfo`, a `browserContextId` in every `targetInfo`, and, for `newCDPSession`, `Target.attachToBrowserTarget` and `Target.attachToTarget`.
+
 ## API
 
 The names and behaviour follow Playwright, and the package ships its own type declarations. It is not a drop-in replacement. Operations time out after 30 seconds unless you pass `{ timeout }` or call `setDefaultTimeout`.
@@ -74,16 +97,16 @@ The names and behaviour follow Playwright, and the package ships its own type de
 | Navigation | `goto`, `reload`, `goBack`, `goForward`, `url`, `title`, `content`, `setContent`, `waitForNavigation`, `waitForURL`, `waitForLoadState`, `waitForTimeout` |
 | Actions | `click`, `dblclick`, `tap`, `hover`, `fill`, `type`, `press`, `check`, `uncheck`, `setChecked`, `selectOption`, `setInputFiles`, `dragAndDrop`, `focus`, `blur`, `dispatchEvent` |
 | Input devices | `keyboard` (`down`, `up`, `press`, `type`, `insertText`), `mouse` (`move`, `down`, `up`, `click`, `dblclick`, `wheel`), `touchscreen.tap` |
-| Queries | `textContent`, `innerText`, `innerHTML`, `getAttribute`, `inputValue`, `isVisible`, `isHidden`, `isEnabled`, `isDisabled`, `isEditable`, `isChecked`, `waitForSelector`, `ariaSnapshot` |
+| Queries | `ariaSnapshotJSON`, `textContent`, `innerText`, `innerHTML`, `getAttribute`, `inputValue`, `isVisible`, `isHidden`, `isEnabled`, `isDisabled`, `isEditable`, `isChecked`, `waitForSelector`, `ariaSnapshot` |
 | Scripts | `evaluate`, `evaluateHandle`, `waitForFunction`, `addInitScript`, `addScriptTag`, `addStyleTag` |
 | Network | `route`, `unroute`, `waitForRequest`, `waitForResponse`, `setExtraHTTPHeaders` |
 | Events | `on`, `once`, `off`, `waitForEvent` for `dialog`, `popup`, `request`, `response`, `close` |
 | Output | `screenshot`, `pdf` |
 | Environment | `setViewportSize`, `emulateMedia`, `bringToFront`, `close` |
 
-**Locators** come from `locator`, `frameLocator` and `getByRole` / `getByText` / `getByLabel` / `getByPlaceholder` / `getByAltText` / `getByTitle` / `getByTestId` (`data-testid`). They are strict: an action fails if several elements match. Narrow them with `filter`, `nth`, `first`, `last`, `and`, `or`. Besides the actions and queries above they have `count`, `all`, `evaluate`, `evaluateAll`, `allTextContents`, `allInnerTexts`, `boundingBox`, `screenshot`, `scrollIntoViewIfNeeded`, `selectText`, `clear`, `pressSequentially`, `dragTo`, `contentFrame` and `waitFor`.
+**Locators** come from `locator`, `frameLocator` and `getByRole` / `getByText` / `getByLabel` / `getByPlaceholder` / `getByAltText` / `getByTitle` / `getByTestId` (`data-testid`). They are strict: an action fails if several elements match. Narrow them with `filter`, `nth`, `first`, `last`, `and`, `or`. Besides the actions and queries above they have `count`, `all`, `evaluate`, `evaluateAll`, `allTextContents`, `allInnerTexts`, `boundingBox`, `screenshot`, `scrollIntoViewIfNeeded`, `selectText`, `clear`, `pressSequentially`, `dragTo`, `contentFrame`, `ariaSnapshot`, `ariaSnapshotJSON` and `waitFor`.
 
-**Context** has `newPage`, `pages`, `cookies`, `addCookies`, `clearCookies`, `grantPermissions`, `clearPermissions`, `setGeolocation`, `setOffline`, `setExtraHTTPHeaders`, `addInitScript`, `route`, `unroute`, the `page`, `request`, `response` and `close` events, and `close`. **Browser** has `newContext`, `newPage`, `contexts`, `version`, `userAgent` and `close`.
+**Context** has `newPage`, `pages`, `newCDPSession` (for a page; `send`, `on`, `off`, `once`, `detach`), `cookies`, `addCookies`, `clearCookies`, `grantPermissions`, `clearPermissions`, `setGeolocation`, `setOffline`, `setExtraHTTPHeaders`, `addInitScript`, `route`, `unroute`, the `page`, `request`, `response` and `close` events, and `close`. **Browser** has `newContext`, `newPage`, `contexts`, `version`, `userAgent` and `close`.
 
 A dialog is dismissed unless a `dialog` listener handles it.
 

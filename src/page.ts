@@ -380,6 +380,10 @@ export class Page extends Queryable {
     return this._ariaSnapshot(options);
   }
 
+  ariaSnapshotJSON(options: t.AriaSnapshotOptions = {}): Promise<t.AriaSnapshotJSON> {
+    return this._ariaSnapshotJSON(options);
+  }
+
   // Page
 
   screenshot(options: t.ScreenshotOptions = {}): Promise<Uint8Array> {
@@ -425,6 +429,11 @@ export class Page extends Queryable {
   /** @internal */
   _ariaSnapshot(options: t.AriaSnapshotOptions, selector?: string): Promise<string> {
     return this._run(async p => (await this._main().ariaSnapshot(p, { ...options, selector })).snapshot, options);
+  }
+
+  /** @internal */
+  _ariaSnapshotJSON(options: t.AriaSnapshotOptions, selector?: string): Promise<t.AriaSnapshotJSON> {
+    return this._run(async p => (await this._main().ariaSnapshotJSON(p, { mode: options.mode, depth: options.depth, boxes: options.boxes, selector })).snapshot, options);
   }
 
   /** @internal */

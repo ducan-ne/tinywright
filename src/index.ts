@@ -2,10 +2,11 @@ import { CRBrowser, createRootSdkObject } from 'playwright:server';
 import { Context } from './context';
 import type { Page } from './page';
 import { run } from './run';
-import { CFWebSocketTransport } from './transport';
+import { CFWebSocketTransport, inTasks, type ConnectOverCDPTransport } from './transport';
 
 export * from './types';
-export { CFWebSocketTransport };
+export type { CDPSession } from './cdpSession';
+export type { ConnectOverCDPTransport };
 export type { Context, ContextEvents } from './context';
 export type { Dialog } from './dialog';
 export type { Keyboard, Mouse, MouseButtonOptions, Touchscreen } from './input';
@@ -15,12 +16,14 @@ export type { Page, PageEvents } from './page';
 
 export class Browser {
   private _browser: CRBrowser;
-  private _transport: CFWebSocketTransport;
+  private _transport: ConnectOverCDPTransport;
   private _contexts = new WeakMap<object, Context>();
 
-  constructor(browser: any, transport: CFWebSocketTransport) {
+  constructor(browser: any, transport: ConnectOverCDPTransport) {
     this._browser = browser;
     this._transport = transport;
+    // Right away, so that no event of the existing pages is missed.
+    this._wrap(browser._defaultContext);
   }
 
   /** The underlying Playwright server object. */
@@ -46,8 +49,9 @@ export class Browser {
     return (await this.newContext(contextOptions)).newPage();
   }
 
+  /** The browser's own context (its profile and open pages) comes first. */
   contexts(): Context[] {
-    return this._browser.contexts().map((context: any) => this._wrap(context));
+    return [this._browser._defaultContext, ...this._browser.contexts()].map((context: any) => this._wrap(context));
   }
 
   version(): string {
@@ -58,12 +62,25 @@ export class Browser {
     return this._browser.userAgent();
   }
 
+  /** Disconnects. The browser keeps running. */
   async close(): Promise<void> {
-    await this._transport.closeAndWait();
+    disconnect(this._transport);
   }
 }
 
-export async function connectOverCDP(endpointURL: string, options: Record<string, any> = {}): Promise<Browser> {
+function disconnect(transport: ConnectOverCDPTransport) {
+  transport.close();
+  // A transport may report the close later or not at all. Playwright clears the handler once it has run.
+  transport.onclose?.('Browser closed');
+}
+
+export type ConnectOptions = {
+  /** Leave the browser's own context as it is: no color scheme, reduced motion, forced colors or contrast override. */
+  noDefaults?: boolean;
+  protocolLogger?: (direction: 'send' | 'receive', message: any) => void;
+};
+
+export async function connectOverCDP(endpoint: string | ConnectOverCDPTransport, options: ConnectOptions = {}): Promise<Browser> {
   const root = createRootSdkObject();
   root.attribution.playwright = {
     options: {
@@ -71,14 +88,24 @@ export async function connectOverCDP(endpointURL: string, options: Record<string
       sdkLanguage: 'javascript',
     },
   } as any;
-  const transport = await CFWebSocketTransport.connect(endpointURL);
-  const browser = await CRBrowser.connect(root, transport as any, {
-    name: 'chromium',
-    headful: false,
-    persistent: false,
-    protocolLogger: () => {},
-    browserLogsCollector: { recentLogs: () => [] } as any,
-    ...options,
-  } as any);
-  return new Browser(browser, transport);
+  const transport = inTasks(typeof endpoint === 'string' ? await CFWebSocketTransport.connect(endpoint) : endpoint);
+  const close = async () => disconnect(transport);
+  try {
+    const browser = await CRBrowser.connect(root, transport as any, {
+      name: 'chromium',
+      browserType: 'chromium',
+      headful: false,
+      // As Playwright's connectOverCDP: the existing context, at the window's own size.
+      persistent: { noDefaultViewport: true, acceptDownloads: 'internal-browser-default' },
+      browserProcess: { close, kill: close },
+      browserLogsCollector: { recentLogs: () => [] } as any,
+      originalLaunchOptions: {},
+      noDefaults: options.noDefaults,
+      protocolLogger: options.protocolLogger ?? (() => {}),
+    } as any);
+    return new Browser(browser, transport);
+  } catch (error) {
+    disconnect(transport);
+    throw error;
+  }
 }

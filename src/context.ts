@@ -1,4 +1,5 @@
 import { BrowserContext as ServerContext } from 'playwright:server';
+import { CDPSession } from './cdpSession';
 import { Dialog } from './dialog';
 import { Emitter } from './events';
 import { headersArray, interceptor, Request, Response, type RouteHandler } from './network';
@@ -48,7 +49,6 @@ export class Context {
     });
     // A dialog nobody listens to is dismissed, so that it does not block the page.
     this._context.dialogManager.addDialogHandler((dialog: any) => {
-      console.log("DBG dialog", dialog.message(), dialog.page().browserContext === this._context, this._wrap(dialog.page())._listens("dialog"));
       if (dialog.page().browserContext !== this._context)
         return false;
       const page = this._wrap(dialog.page());
@@ -109,6 +109,11 @@ export class Context {
 
   waitForEvent<K extends keyof ContextEvents>(event: K, options: { timeout?: number; predicate?: (value: ContextEvents[K]) => boolean | Promise<boolean> } = {}): Promise<ContextEvents[K]> {
     return this._events.waitForEvent(event, { timeout: this._timeout, ...options });
+  }
+
+  /** A CDP session of its own for the page's target. */
+  async newCDPSession(page: Page): Promise<CDPSession> {
+    return new CDPSession(await this._run(p => p.race<any>(this._context.newCDPSession(page.raw))));
   }
 
   cookies(urls?: string | string[]): Promise<t.Cookie[]> {
