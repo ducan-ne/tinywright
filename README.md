@@ -106,7 +106,9 @@ The names and behaviour follow Playwright, and the package ships its own type de
 
 **Locators** come from `locator`, `frameLocator` and `getByRole` / `getByText` / `getByLabel` / `getByPlaceholder` / `getByAltText` / `getByTitle` / `getByTestId` (`data-testid`). They are strict: an action fails if several elements match. Narrow them with `filter`, `nth`, `first`, `last`, `and`, `or`. Besides the actions and queries above they have `count`, `all`, `evaluate`, `evaluateAll`, `allTextContents`, `allInnerTexts`, `boundingBox`, `screenshot`, `scrollIntoViewIfNeeded`, `selectText`, `clear`, `pressSequentially`, `dragTo`, `contentFrame`, `ariaSnapshot`, `ariaSnapshotJSON` and `waitFor`.
 
-**Context** has `newPage`, `pages`, `newCDPSession` (for a page; `send`, `on`, `off`, `once`, `detach`), `cookies`, `addCookies`, `clearCookies`, `grantPermissions`, `clearPermissions`, `setGeolocation`, `setOffline`, `setExtraHTTPHeaders`, `addInitScript`, `route`, `unroute`, the `page`, `request`, `response` and `close` events, and `close`. **Browser** has `newContext`, `newPage`, `contexts`, `version`, `userAgent` and `close`.
+**Frames** come from `page.mainFrame()`, `page.frames()` and `page.frame(name | { url })`. A `Frame` has the page's actions, queries, locators, `evaluate` and waits for its own document, plus `name`, `page`, `parentFrame`, `childFrames` and `isDetached`.
+
+**Context** has `newPage`, `pages`, `newCDPSession` (for a page or a cross-origin frame; `send`, `on`, `off`, `once`, `detach`), `cookies`, `addCookies`, `clearCookies`, `grantPermissions`, `clearPermissions`, `setGeolocation`, `setOffline`, `setExtraHTTPHeaders`, `addInitScript`, `route`, `unroute`, the `page`, `request`, `response` and `close` events, and `close`. **Browser** has `newContext`, `newPage`, `contexts`, `version`, `userAgent` and `close`.
 
 A dialog is dismissed unless a `dialog` listener handles it.
 

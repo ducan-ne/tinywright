@@ -3,6 +3,7 @@ import { CDPSession } from './cdpSession';
 import { Dialog } from './dialog';
 import { Emitter } from './events';
 import { headersArray, interceptor, Request, Response, type RouteHandler } from './network';
+import type { Frame } from './frame';
 import { initScriptSource, Page } from './page';
 import { DEFAULT_TIMEOUT, run, type Progress } from './run';
 import type * as t from './types';
@@ -112,7 +113,7 @@ export class Context {
   }
 
   /** A CDP session of its own for the page's target. */
-  async newCDPSession(page: Page): Promise<CDPSession> {
+  async newCDPSession(page: Page | Frame): Promise<CDPSession> {
     return new CDPSession(await this._run(p => p.race<any>(this._context.newCDPSession(page.raw))));
   }
 

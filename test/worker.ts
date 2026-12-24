@@ -174,6 +174,8 @@ export default {
     await page.goto(`data:text/html,${encodeURIComponent('<iframe srcdoc="<button>inside</button>"></iframe>')}`);
     Object.assign(result, {
       iframe: await page.locator('iframe >> internal:control=enter-frame >> button').innerText(),
+      sameOriginFrame: await page.frames()[1].innerText('button'),
+      sameOriginSession: await context.newCDPSession(page.frames()[1]).then(() => 'attached', (error: Error) => error.message.includes('separate CDP session')),
     });
     Object.assign(result, await automation(context, page));
     await page.close();

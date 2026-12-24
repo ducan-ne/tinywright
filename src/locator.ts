@@ -1,5 +1,5 @@
 import { getByAltTextSelector, getByLabelSelector, getByPlaceholderSelector, getByRoleSelector, getByTestIdSelector, getByTextSelector, getByTitleSelector, escapeForTextSelector } from 'playwright:server';
-import type { Page } from './page';
+import type { FrameBase } from './frame';
 import type * as t from './types';
 
 /** `locator`, `frameLocator` and `getBy*`, scoped to whatever `_child` resolves against. */
@@ -53,45 +53,45 @@ export type LocatorFilter = {
 };
 
 export class FrameLocator extends Queryable {
-  private _page: Page;
+  private _owner: FrameBase;
   private _selector: string;
 
-  constructor(page: Page, selector: string) {
+  constructor(owner: FrameBase, selector: string) {
     super();
-    this._page = page;
+    this._owner = owner;
     this._selector = selector;
   }
 
   protected _child(selector: string): Locator {
-    return new Locator(this._page, `${this._selector} >> internal:control=enter-frame >> ${selector}`);
+    return new Locator(this._owner, `${this._selector} >> internal:control=enter-frame >> ${selector}`);
   }
 
   protected _frame(selector: string): FrameLocator {
-    return new FrameLocator(this._page, `${this._selector} >> internal:control=enter-frame >> ${selector}`);
+    return new FrameLocator(this._owner, `${this._selector} >> internal:control=enter-frame >> ${selector}`);
   }
 }
 
 export class Locator extends Queryable {
-  private _page: Page;
+  private _owner: FrameBase;
   readonly selector: string;
 
-  constructor(page: Page, selector: string) {
+  constructor(owner: FrameBase, selector: string) {
     super();
-    this._page = page;
+    this._owner = owner;
     this.selector = selector;
   }
 
   protected _child(selector: string): Locator {
-    return new Locator(this._page, `${this.selector} >> ${selector}`);
+    return new Locator(this._owner, `${this.selector} >> ${selector}`);
   }
 
   protected _frame(selector: string): FrameLocator {
-    return new FrameLocator(this._page, `${this.selector} >> ${selector}`);
+    return new FrameLocator(this._owner, `${this.selector} >> ${selector}`);
   }
 
   /** The frame behind this `<iframe>` element. */
   contentFrame(): FrameLocator {
-    return new FrameLocator(this._page, this.selector);
+    return new FrameLocator(this._owner, this.selector);
   }
 
   filter(options: LocatorFilter): Locator {
@@ -106,7 +106,7 @@ export class Locator extends Queryable {
       parts.push(`internal:has-not=${JSON.stringify(options.hasNot.selector)}`);
     if (options.visible !== undefined)
       parts.push(`visible=${options.visible}`);
-    return new Locator(this._page, parts.join(' >> '));
+    return new Locator(this._owner, parts.join(' >> '));
   }
 
   nth(index: number): Locator {
@@ -130,53 +130,53 @@ export class Locator extends Queryable {
   }
 
   count(): Promise<number> {
-    return this._page._count(this.selector);
+    return this._owner._count(this.selector);
   }
 
   async all(): Promise<Locator[]> {
     return Array.from({ length: await this.count() }, (_, index) => this.nth(index));
   }
 
-  click(options?: t.ClickOptions) { return this._page.click(this.selector, this._strict(options)); }
-  dblclick(options?: t.ClickOptions) { return this._page.dblclick(this.selector, this._strict(options)); }
-  tap(options?: t.PointerOptions) { return this._page.tap(this.selector, this._strict(options)); }
-  hover(options?: t.PointerOptions) { return this._page.hover(this.selector, this._strict(options)); }
-  check(options?: t.CheckOptions) { return this._page.check(this.selector, this._strict(options)); }
-  uncheck(options?: t.CheckOptions) { return this._page.uncheck(this.selector, this._strict(options)); }
-  setChecked(checked: boolean, options?: t.CheckOptions) { return this._page.setChecked(this.selector, checked, this._strict(options)); }
-  fill(value: string, options?: t.FillOptions) { return this._page.fill(this.selector, value, this._strict(options)); }
+  click(options?: t.ClickOptions) { return this._owner.click(this.selector, this._strict(options)); }
+  dblclick(options?: t.ClickOptions) { return this._owner.dblclick(this.selector, this._strict(options)); }
+  tap(options?: t.PointerOptions) { return this._owner.tap(this.selector, this._strict(options)); }
+  hover(options?: t.PointerOptions) { return this._owner.hover(this.selector, this._strict(options)); }
+  check(options?: t.CheckOptions) { return this._owner.check(this.selector, this._strict(options)); }
+  uncheck(options?: t.CheckOptions) { return this._owner.uncheck(this.selector, this._strict(options)); }
+  setChecked(checked: boolean, options?: t.CheckOptions) { return this._owner.setChecked(this.selector, checked, this._strict(options)); }
+  fill(value: string, options?: t.FillOptions) { return this._owner.fill(this.selector, value, this._strict(options)); }
   clear(options?: t.FillOptions) { return this.fill('', options); }
-  press(key: string, options?: t.KeyOptions) { return this._page.press(this.selector, key, this._strict(options)); }
-  pressSequentially(text: string, options?: t.KeyOptions) { return this._page.type(this.selector, text, this._strict(options)); }
-  selectOption(values: t.SelectValue | t.SelectValue[], options?: t.FillOptions) { return this._page.selectOption(this.selector, values, this._strict(options)); }
-  setInputFiles(files: t.InputFile | t.InputFile[], options?: t.ActionOptions) { return this._page.setInputFiles(this.selector, files, this._strict(options)); }
-  dragTo(target: Locator, options?: t.DragOptions) { return this._page.dragAndDrop(this.selector, target.selector, { ...options, strict: true }); }
-  focus(options?: t.ActionOptions) { return this._page.focus(this.selector, this._strict(options)); }
-  blur(options?: t.ActionOptions) { return this._page.blur(this.selector, this._strict(options)); }
-  dispatchEvent(type: string, eventInit?: object, options?: t.ActionOptions) { return this._page.dispatchEvent(this.selector, type, eventInit, this._strict(options)); }
-  selectText(options?: t.ActionOptions) { return this._page._selectText(this.selector, this._strict(options)); }
-  scrollIntoViewIfNeeded(options?: t.ActionOptions) { return this._page._scrollIntoView(this.selector, this._strict(options)); }
-  boundingBox(options?: t.ActionOptions) { return this._page._boundingBox(this.selector, this._strict(options)); }
-  screenshot(options?: t.ScreenshotOptions) { return this._page._elementScreenshot(this.selector, this._strict(options)); }
-  textContent(options?: t.ActionOptions) { return this._page.textContent(this.selector, this._strict(options)); }
-  innerText(options?: t.ActionOptions) { return this._page.innerText(this.selector, this._strict(options)); }
-  innerHTML(options?: t.ActionOptions) { return this._page.innerHTML(this.selector, this._strict(options)); }
-  getAttribute(name: string, options?: t.ActionOptions) { return this._page.getAttribute(this.selector, name, this._strict(options)); }
-  inputValue(options?: t.ActionOptions) { return this._page.inputValue(this.selector, this._strict(options)); }
-  isVisible() { return this._page.isVisible(this.selector, { strict: true }); }
-  isHidden() { return this._page.isHidden(this.selector, { strict: true }); }
-  isEnabled(options?: t.ActionOptions) { return this._page.isEnabled(this.selector, this._strict(options)); }
-  isDisabled(options?: t.ActionOptions) { return this._page.isDisabled(this.selector, this._strict(options)); }
-  isEditable(options?: t.ActionOptions) { return this._page.isEditable(this.selector, this._strict(options)); }
-  isChecked(options?: t.ActionOptions) { return this._page.isChecked(this.selector, this._strict(options)); }
-  waitFor(options?: t.WaitForSelectorOptions) { return this._page.waitForSelector(this.selector, this._strict(options)); }
+  press(key: string, options?: t.KeyOptions) { return this._owner.press(this.selector, key, this._strict(options)); }
+  pressSequentially(text: string, options?: t.KeyOptions) { return this._owner.type(this.selector, text, this._strict(options)); }
+  selectOption(values: t.SelectValue | t.SelectValue[], options?: t.FillOptions) { return this._owner.selectOption(this.selector, values, this._strict(options)); }
+  setInputFiles(files: t.InputFile | t.InputFile[], options?: t.ActionOptions) { return this._owner.setInputFiles(this.selector, files, this._strict(options)); }
+  dragTo(target: Locator, options?: t.DragOptions) { return this._owner.dragAndDrop(this.selector, target.selector, { ...options, strict: true }); }
+  focus(options?: t.ActionOptions) { return this._owner.focus(this.selector, this._strict(options)); }
+  blur(options?: t.ActionOptions) { return this._owner.blur(this.selector, this._strict(options)); }
+  dispatchEvent(type: string, eventInit?: object, options?: t.ActionOptions) { return this._owner.dispatchEvent(this.selector, type, eventInit, this._strict(options)); }
+  selectText(options?: t.ActionOptions) { return this._owner._selectText(this.selector, this._strict(options)); }
+  scrollIntoViewIfNeeded(options?: t.ActionOptions) { return this._owner._scrollIntoView(this.selector, this._strict(options)); }
+  boundingBox(options?: t.ActionOptions) { return this._owner._boundingBox(this.selector, this._strict(options)); }
+  screenshot(options?: t.ScreenshotOptions) { return this._owner._elementScreenshot(this.selector, this._strict(options)); }
+  textContent(options?: t.ActionOptions) { return this._owner.textContent(this.selector, this._strict(options)); }
+  innerText(options?: t.ActionOptions) { return this._owner.innerText(this.selector, this._strict(options)); }
+  innerHTML(options?: t.ActionOptions) { return this._owner.innerHTML(this.selector, this._strict(options)); }
+  getAttribute(name: string, options?: t.ActionOptions) { return this._owner.getAttribute(this.selector, name, this._strict(options)); }
+  inputValue(options?: t.ActionOptions) { return this._owner.inputValue(this.selector, this._strict(options)); }
+  isVisible() { return this._owner.isVisible(this.selector, { strict: true }); }
+  isHidden() { return this._owner.isHidden(this.selector, { strict: true }); }
+  isEnabled(options?: t.ActionOptions) { return this._owner.isEnabled(this.selector, this._strict(options)); }
+  isDisabled(options?: t.ActionOptions) { return this._owner.isDisabled(this.selector, this._strict(options)); }
+  isEditable(options?: t.ActionOptions) { return this._owner.isEditable(this.selector, this._strict(options)); }
+  isChecked(options?: t.ActionOptions) { return this._owner.isChecked(this.selector, this._strict(options)); }
+  waitFor(options?: t.WaitForSelectorOptions) { return this._owner.waitForSelector(this.selector, this._strict(options)); }
 
   evaluate<R = any, A = any>(fn: string | ((element: any, arg: A) => R), arg?: A, options?: t.EvaluateOptions): Promise<Awaited<R>> {
-    return this._page._evaluateOnSelector(this.selector, fn, arg, this._strict(options));
+    return this._owner._evaluateOnSelector(this.selector, fn, arg, this._strict(options));
   }
 
   evaluateAll<R = any, A = any>(fn: string | ((elements: any[], arg: A) => R), arg?: A, options?: t.EvaluateOptions): Promise<Awaited<R>> {
-    return this._page._evaluateOnSelectorAll(this.selector, fn, arg, options);
+    return this._owner._evaluateOnSelectorAll(this.selector, fn, arg, options);
   }
 
   allTextContents(): Promise<string[]> {
@@ -188,11 +188,11 @@ export class Locator extends Queryable {
   }
 
   ariaSnapshot(options: t.AriaSnapshotOptions = {}): Promise<string> {
-    return this._page._ariaSnapshot(options, this.selector);
+    return this._owner._ariaSnapshot(options, this.selector);
   }
 
   ariaSnapshotJSON(options: t.AriaSnapshotOptions = {}): Promise<t.AriaSnapshotJSON> {
-    return this._page._ariaSnapshotJSON(options, this.selector);
+    return this._owner._ariaSnapshotJSON(options, this.selector);
   }
 
   private _strict<T extends object>(options?: T): T & { strict: true } {

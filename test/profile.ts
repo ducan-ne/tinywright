@@ -65,6 +65,24 @@ export async function profile(endpoint: string, site: string) {
   const scoped = await page.getByRole('navigation').ariaSnapshotJSON();
   const crossOrigin = (page.raw as any).delegate._sessions.size > 1;
 
+  const main = page.mainFrame();
+  const child = page.frame({ url: '**/inner' })!;
+  await child.locator('button').evaluate((button: HTMLElement) => button.textContent = 'inner');
+  await child.getByRole('button', { name: 'inner' }).click();
+  await child.waitForLoadState();
+  const frameSession = await context.newCDPSession(child);
+  const frames = {
+    count: page.frames().length,
+    family: child.parentFrame() === main && main.childFrames()[0] === child && child.page() === page,
+    url: child.url() === `http://localhost:${new URL(site).port}/inner`,
+    evaluated: await child.evaluate(() => location.hostname),
+    clicked: await child.innerText('button'),
+    session: (await frameSession.send('Runtime.evaluate', { expression: 'location.hostname' })).result.value,
+    detached: child.isDetached(),
+  };
+  await page.goto(`${site}/mine`);
+  frames.detached = !frames.detached && child.isDetached();
+
   let closed = false;
   context.on('close', () => closed = true);
   await browser.close();
@@ -74,7 +92,7 @@ export async function profile(endpoint: string, site: string) {
   const last = await connectOverCDP(endpoint);
   await last.contexts()[0].close();
   const after = await connectOverCDP(endpoint);
-  const survived = after.contexts()[0].pages().some(page => page.url().includes('/frames'));
+  const survived = after.contexts()[0].pages().some(page => page.url().endsWith('/mine'));
   await after.close();
 
   return {
@@ -93,6 +111,7 @@ export async function profile(endpoint: string, site: string) {
     plainRefs: plain.some(node => node.ref),
     shallowHasInner: shallow.some(node => node.name === 'inner'),
     scoped: scoped.map(node => [node.role, node.name]),
+    frames,
     closed,
     survived,
     runtimeEnableSent: sent.has('Runtime.enable') || first.has('Runtime.enable'),

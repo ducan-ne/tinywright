@@ -10,6 +10,7 @@ export type { ConnectOverCDPTransport };
 export type { Context, ContextEvents } from './context';
 export type { Dialog } from './dialog';
 export type { Keyboard, Mouse, MouseButtonOptions, Touchscreen } from './input';
+export type { Frame } from './frame';
 export type { FrameLocator, Locator, LocatorFilter } from './locator';
 export type { ContinueOptions, FulfillOptions, Request, Response, Route, RouteHandler } from './network';
 export type { Page, PageEvents } from './page';
