@@ -1,13 +1,21 @@
 // End-to-end check: headless Chrome <- CDP <- the built bundle running in workerd.
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 
 const chromePath = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const profile = mkdtempSync(join(tmpdir(), 'tinywright-'));
+// Downloads stay in the throwaway profile.
+mkdirSync(join(profile, 'Default'));
+writeFileSync(join(profile, 'Default', 'Preferences'), JSON.stringify({ download: { default_directory: join(profile, 'downloads'), prompt_for_download: false } }));
 const chrome = Bun.spawn([chromePath, '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`], { stderr: 'pipe', stdout: 'ignore' });
 let wrangler: Bun.Subprocess | undefined;
+
+// Where an isolated context saves. Only what this run adds is removed.
+const downloads = '/tmp/tinywright-downloads';
+const list = () => existsSync(downloads) ? readdirSync(downloads) : [];
+const kept = new Set(list());
 
 // Two origins, so that the iframe runs in a process of its own.
 const html = (body: string) => new Response(body, { headers: { 'content-type': 'text/html' } });
@@ -58,6 +66,7 @@ try {
     emulatesByDefault: true,
     emulatesWithNoDefaults: false,
     resizes: false,
+    downloaded: 'own',
     evaluated: 2,
     events: [`http://127.0.0.1:${site.port}/frames`],
     anyEvent: true,
@@ -116,6 +125,8 @@ try {
     pdf: true,
     popup: 'popup',
     navigation: ['next', 'form', 'https://app.test/next', 'set'],
+    blobDownload: { name: 'blob.txt', failure: null, content: true },
+    httpDownload: { name: 'http.txt', failure: null, content: true },
   });
   console.log('Smoke test passed');
 } finally {
@@ -124,4 +135,6 @@ try {
   chrome.kill();
   await chrome.exited;
   rmSync(profile, { recursive: true, force: true });
+  for (const name of list().filter(name => !kept.has(name)))
+    rmSync(join(downloads, name));
 }

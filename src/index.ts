@@ -1,5 +1,6 @@
 import { CRBrowser, createRootSdkObject } from 'playwright:server';
 import { Context } from './context';
+import { trackDownloads } from './download';
 import type { Page } from './page';
 import { run } from './run';
 import { CFWebSocketTransport, inTasks, type ConnectOverCDPTransport } from './transport';
@@ -9,6 +10,7 @@ export type { CDPSession } from './cdpSession';
 export type { ConnectOverCDPTransport };
 export type { Context, ContextEvents } from './context';
 export type { Dialog } from './dialog';
+export type { Download } from './download';
 export type { Keyboard, Mouse, MouseButtonOptions, Touchscreen } from './input';
 export type { Frame } from './frame';
 export type { FrameLocator, Locator, LocatorFilter } from './locator';
@@ -40,10 +42,14 @@ export class Browser {
   }
 
   async newContext(options: Record<string, any> = {}): Promise<Context> {
-    return this._wrap(await run(p => this._browser.newContext(p, {
+    const context: any = await run(p => this._browser.newContext(p, {
+      // Playwright would save into a directory of its own, which there is none of here. See trackDownloads.
       acceptDownloads: 'internal-browser-default',
       ...options,
-    })));
+    }));
+    if (options.acceptDownloads === undefined)
+      trackDownloads(this._browser, context._browserContextId);
+    return this._wrap(context);
   }
 
   async newPage(contextOptions?: Record<string, any>): Promise<Page> {
@@ -101,9 +107,12 @@ export async function connectOverCDP(endpoint: string | ConnectOverCDPTransport,
       browserProcess: { close, kill: close },
       browserLogsCollector: { recentLogs: () => [] } as any,
       originalLaunchOptions: {},
+      // Never written to. Playwright's download bookkeeping needs a path to put the guid under.
+      downloadsPath: '/tinywright-downloads',
       noDefaults: options.noDefaults,
       protocolLogger: options.protocolLogger ?? (() => {}),
     } as any);
+    trackDownloads(browser);
     return new Browser(browser, transport);
   } catch (error) {
     disconnect(transport);

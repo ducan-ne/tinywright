@@ -1,5 +1,6 @@
 import type { Context } from './context';
 import type { Dialog } from './dialog';
+import { Download } from './download';
 import { Emitter } from './events';
 import { Keyboard, Mouse, Touchscreen } from './input';
 import { Frame, FrameBase, wrapResponse } from './frame';
@@ -10,6 +11,7 @@ import type * as t from './types';
 export type PageEvents = {
   close: Page;
   dialog: Dialog;
+  download: Download;
   popup: Page;
   request: Request;
   response: Response;
@@ -38,6 +40,7 @@ export class Page extends FrameBase {
     this.keyboard = new Keyboard(page);
     this.mouse = new Mouse(page);
     this.touchscreen = new Touchscreen(page);
+    page.on('download', (download: any) => this._emit('download', new Download(this, download)));
   }
 
   /** The underlying Playwright server object. */

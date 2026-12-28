@@ -25,6 +25,11 @@ export class Context {
 
   constructor(context: any) {
     this._context = context;
+    // Playwright deletes downloads with `fs` when a context closes. The files are on the browser's machine.
+    this._context._deleteAllDownloads = async () => {
+      for (const download of this._context._downloads)
+        download.artifact.reportFinished(new Error('The context was closed'));
+    };
     const events = ServerContext.Events;
     this._context.on(events.Page, (serverPage: any) => {
       const page = this._wrap(serverPage);

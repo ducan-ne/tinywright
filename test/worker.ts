@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import { connectOverCDP, type Context, type Page } from 'tinywright';
 import { profile } from './profile';
 
@@ -22,14 +23,25 @@ const FORM = `
   <div id="to" ondragover="event.preventDefault()" ondrop="this.textContent = event.dataTransfer.getData('text')">drop</div>
   <ul><li>one</li><li>two</li><li hidden>three</li></ul>
   <button id="popup" onclick="window.open('https://app.test/popup')">popup</button>
+  <a id="file-link" href="https://app.test/download">download</a>
   <button id="later" onclick="setTimeout(() => location.href = 'https://app.test/next', 50)">later</button>
 `;
+
+async function download(page: Page, start: () => Promise<unknown>, check: (content: Buffer) => boolean) {
+  const [file] = await Promise.all([page.waitForEvent('download'), start()]);
+  const chunks: Buffer[] = [];
+  for await (const chunk of await file.createReadStream())
+    chunks.push(chunk);
+  return { name: file.suggestedFilename(), failure: await file.failure(), content: check(Buffer.concat(chunks)) };
+}
 
 async function automation(context: Context, page: Page) {
   await context.route('https://app.test/**', route => {
     const { pathname } = new URL(route.request().url());
     if (pathname === '/api')
       return route.fulfill({ json: { echo: route.request().postData() } });
+    if (pathname === '/download')
+      return route.fulfill({ headers: { 'content-disposition': 'attachment; filename="http.txt"' }, body: 'x'.repeat(10) });
     return route.fulfill({ contentType: 'text/html', body: pathname === '/' ? FORM : `<title>${pathname.slice(1)}</title>` });
   });
   const response = await page.goto('https://app.test/');
@@ -109,6 +121,14 @@ async function automation(context: Context, page: Page) {
     pdf: (await page.pdf()).length > 0,
   };
 
+  // More than one chunk, with bytes that are not text.
+  const blobDownload = await download(page, () => page.evaluate(() => {
+    const bytes = Uint8Array.from({ length: 2_500_000 }, (_, i) => i % 251);
+    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([bytes])), download: 'blob.txt' });
+    link.click();
+  }), content => content.length === 2_500_000 && content.every((byte, i) => byte === i % 251));
+  const httpDownload = await download(page, () => page.locator('#file-link').click(), content => content.toString() === 'x'.repeat(10));
+
   const [popup] = await Promise.all([page.waitForEvent('popup'), page.locator('#popup').click()]);
   await popup.waitForLoadState();
   await popup.waitForURL('**/popup');
@@ -122,7 +142,7 @@ async function automation(context: Context, page: Page) {
   await page.goForward();
   await page.reload();
   await page.setContent('<p>set</p>');
-  return { ...state, popup: popupTitle, navigation: [next, back, page.url(), await page.innerText('p')] };
+  return { ...state, blobDownload, httpDownload, popup: popupTitle, navigation: [next, back, page.url(), await page.innerText('p')] };
 }
 
 export default {

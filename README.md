@@ -100,7 +100,7 @@ The names and behaviour follow Playwright, and the package ships its own type de
 | Queries | `ariaSnapshotJSON`, `textContent`, `innerText`, `innerHTML`, `getAttribute`, `inputValue`, `isVisible`, `isHidden`, `isEnabled`, `isDisabled`, `isEditable`, `isChecked`, `waitForSelector`, `ariaSnapshot` |
 | Scripts | `evaluate`, `evaluateHandle`, `waitForFunction`, `addInitScript`, `addScriptTag`, `addStyleTag` |
 | Network | `route`, `unroute`, `waitForRequest`, `waitForResponse`, `setExtraHTTPHeaders` |
-| Events | `on`, `once`, `off`, `waitForEvent` for `dialog`, `popup`, `request`, `response`, `close` |
+| Events | `on`, `once`, `off`, `waitForEvent` for `dialog`, `download`, `popup`, `request`, `response`, `close` |
 | Output | `screenshot`, `pdf` |
 | Environment | `setViewportSize`, `emulateMedia`, `bringToFront`, `close` |
 
@@ -123,7 +123,24 @@ const [popup] = await Promise.all([page.waitForEvent('popup'), page.getByText('O
 
 `page.ariaSnapshot({ mode: 'ai' })` adds `[ref=e1]` markers that you can target with `page.locator('aria-ref=e1')`. Refs belong to the latest snapshot.
 
-Not included: `exposeFunction`, console and page error events (they need `Runtime.enable`), downloads, tracing and video.
+Not included: `exposeFunction`, console and page error events (they need `Runtime.enable`), tracing and video.
+
+## Downloads
+
+```js
+const [download] = await Promise.all([page.waitForEvent('download'), page.getByText('Export').click()]);
+for await (const chunk of await download.createReadStream()) {
+  // bytes of download.suggestedFilename()
+}
+```
+
+A download also has `url`, `page`, `failure` and `cancel`. There is no `path` or `saveAs`: the file is on the browser's machine, wherever the browser saves downloads (`/tmp/tinywright-downloads` for a `newContext()`), and it stays there. `createReadStream` has the browser read it back through a file input in the download's page.
+
+A transport that is not Chrome itself, such as an extension using `chrome.debugger`, has to:
+
+- send `Browser.downloadWillBegin` and `Browser.downloadProgress`, with `filePath` once the state is `completed` (`chrome.downloads` knows it);
+- answer `Browser.setDownloadBehavior`, and map `Browser.cancelDownload`;
+- have **Allow access to file URLs** turned on by the user, or Chrome refuses to read the file. `chrome.extension.isAllowedFileSchemeAccess()` tells whether it is.
 
 `page.raw`, `context.raw` and `browser.raw` expose the underlying Playwright server objects.
 

@@ -40,6 +40,14 @@ export async function profile(endpoint: string, site: string) {
   // Chrome does not run a cross-origin iframe in a background tab.
   await page.bringToFront();
 
+  // The browser's own context saves where it always does.
+  await page.setContent('<a href="data:text/plain,own" download="own.txt">get</a>');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByText('get').click()]);
+  let downloaded = '';
+  for await (const chunk of await download.createReadStream())
+    downloaded += chunk;
+  await page.goto(`${site}/mine`);
+
   const session = await context.newCDPSession(page);
   const evaluated = (await session.send('Runtime.evaluate', { expression: '1 + 1' })).result.value;
   const events: string[] = [];
@@ -101,6 +109,7 @@ export async function profile(endpoint: string, site: string) {
     emulatesByDefault: first.has('Emulation.setEmulatedMedia'),
     emulatesWithNoDefaults: sent.has('Emulation.setEmulatedMedia'),
     resizes: first.has('Emulation.setDeviceMetricsOverride') || sent.has('Emulation.setDeviceMetricsOverride'),
+    downloaded,
     evaluated,
     events,
     anyEvent: all.includes('Page.frameNavigated'),
